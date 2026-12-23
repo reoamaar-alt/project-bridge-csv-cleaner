@@ -52,7 +52,7 @@ Run on this copy of the code on 2026-12-22 (Windows 11, Node 24):
 | --- | --- |
 | `npm test` | 105 of 105 tests passed (7 files) |
 | `npm run lint` | No errors |
-| `npx tsc --noEmit` | No errors |
+| `npx tsc --noEmit` (after a build, which generates types) | No errors |
 | `npm run build` | Succeeded |
 
 The tests cover parsing, analysis, issue detection, and normalization. There are no automated UI tests.
