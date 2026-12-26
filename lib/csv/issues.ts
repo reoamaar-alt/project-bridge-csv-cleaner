@@ -31,7 +31,7 @@ import type {
  */
 
 function rowKey(row: string[]): string {
-  return row.map((cell) => cell.trim().toLowerCase()).join("");
+  return JSON.stringify(row);
 }
 
 function isEmptyRow(row: string[]): boolean {
@@ -342,9 +342,10 @@ function detectNumericFormatting(
 
     // Thousands separators are grouped with currency symbols: like $/%, stripping a
     // comma from a number never changes its meaning, so it's just as safe to automate.
-    const hasCurrencySymbol = /[$%,]/.test(raw);
+    const hasCurrencySymbol = /[$,]/.test(raw) && !raw.trim().endsWith("%");
+    const isPercent = raw.trim().endsWith("%");
     // A clean plain number already sitting in a numeric column has nothing to fix.
-    if (!hasCurrencySymbol && column.type === "numeric") return;
+    if (!hasCurrencySymbol && !isPercent && column.type === "numeric") return;
 
     const type: IssueType = hasCurrencySymbol ? "currency-formatting" : "numeric-as-text";
     changes.push({
@@ -394,7 +395,7 @@ function detectNumericFormatting(
       examples: textExamples,
       description: `Column "${name}" has ${plural(textCount, "numeric-looking value")} stored as text.`,
       suggestion:
-        "Review before converting — formatting like leading zeros can be meaningful (e.g. product codes).",
+        "Review before converting — leading zeros can be meaningful (e.g. product codes), and percentages may require a scale conversion.",
     });
   }
 }
@@ -667,3 +668,4 @@ export function detectIssues(parsed: ParsedCsv, analysis: AnalysisResult): Issue
 
   return { issues, changes };
 }
+

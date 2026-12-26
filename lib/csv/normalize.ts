@@ -44,6 +44,8 @@ export function parseSafeNumeric(raw: string): number | null {
   const signAndSymbol = body.match(/^([+-]?)\$?([+-]?)(.*)$/);
   if (!signAndSymbol) return null;
   const [, signBefore, signAfter, rest] = signAndSymbol;
+  if ((signBefore && signAfter) || (isAccountingNegative && (signBefore || signAfter))) return null;
+  if (body.includes("$") && rest.endsWith("%")) return null;
   const isNegativeSign = signBefore === "-" || signAfter === "-";
 
   let numericPart = rest.replace(/%$/, "");
@@ -54,7 +56,15 @@ export function parseSafeNumeric(raw: string): number | null {
   if (numericPart === "" || !/^\d+(\.\d+)?$/.test(numericPart)) return null;
 
   const num = Number(numericPart);
-  if (!Number.isFinite(num)) return null;
+  if (!Number.isFinite(num) || (Number.isInteger(num) && !Number.isSafeInteger(num))) return null;
+  // Never turn a precise decimal into a different value through binary floating
+  // point conversion. Compare canonical decimal spellings (ignoring cosmetic
+  // leading/trailing zeros); refuse scientific notation rather than rewrite it.
+  const [integer, fraction = ""] = numericPart.split(".");
+  const canonicalInteger = integer.replace(/^0+(?=\d)/, "");
+  const canonicalFraction = fraction.replace(/0+$/, "");
+  const canonical = canonicalFraction ? `${canonicalInteger}.${canonicalFraction}` : canonicalInteger;
+  if (String(num) !== canonical) return null;
 
   return isAccountingNegative || isNegativeSign ? -num : num;
 }
@@ -198,3 +208,4 @@ export function tryNormalizeDate(raw: string): string | null {
 export function normalizationKey(raw: string): string {
   return raw.trim().toLowerCase();
 }
+
