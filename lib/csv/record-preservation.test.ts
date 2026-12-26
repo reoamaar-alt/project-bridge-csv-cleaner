@@ -1,9 +1,23 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseCsv } from "./parseCsv";
 import { tokenizeCsv } from "./tokenize";
 import { toCsvText } from "./exportCsv";
 
 describe("CSV record preservation", () => {
+  it("imports and round-trips the actual bundled sample without dropping records", () => {
+    const text = readFileSync(new URL("../../public/sample-data/equipment-maintenance-sample.csv", import.meta.url), "utf8");
+    const parsed = parseCsv(text);
+    expect(parsed.headers).toHaveLength(8);
+    expect(parsed.rows).toHaveLength(30);
+    expect(parsed.malformedRowCount).toBe(0);
+    expect(parseCsv(toCsvText(parsed)).rows).toEqual(parsed.rows);
+  });
+
+  it("rejects the bundled malformed-row fixture rather than losing its extra value", () => {
+    const text = readFileSync(new URL("../../test-fixtures/malformed-rows.csv", import.meta.url), "utf8");
+    expect(() => parseCsv(text)).toThrow(/record 4 has 4 fields/i);
+  });
   it("rejects surplus values after a quoted multiline record", () => {
     expect(() => parseCsv('id,note\n1,"line one\nline two"\n2,ok,surplus'))
       .toThrow(/record 3 has 3 fields, but the header has 2/i);

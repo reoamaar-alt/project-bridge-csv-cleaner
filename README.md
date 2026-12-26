@@ -46,18 +46,18 @@ npm run dev      # http://localhost:3000
 
 ## Verified results
 
-Full-checkout validation on 2026-12-25 at PR commit `029bc06` (Linux, Node 24.24.0, locked dependencies):
+Full-checkout validation on 2026-12-25 after the record-preservation patch (Linux, Node 24.24.0, locked dependencies):
 
 | Check | Result |
 | --- | --- |
-| `npm test` | 124 of 124 tests passed (9 files) |
+| `npm test` | 130 of 130 tests passed (10 files) |
 | `npm run lint` | No errors |
 | `npx tsc --noEmit` (after a build, which generates types) | No errors |
 | `npm run build` | Succeeded |
 
-The tests cover parsing, analysis, issue detection, normalization, round-trip preservation and accepted changes. There are no automated UI tests. The subsequent record-preservation patch has targeted runtime verification; the full suite, typecheck and production build must be repeated for that patch.
+The tests cover parsing, analysis, issue detection, normalization, round-trip preservation and accepted changes. There are no automated UI tests.
 
-See the [code walkthrough](docs/LEARN_THE_CODE.md) for learning exercises and [CSV reliability experiments](docs/CSV_RELIABILITY.md) for before/after test and performance measurements. Reproduce the change-application benchmark (Node 24+) with `node scripts/benchmark-accepted-changes.mjs`.
+See the [code walkthrough](docs/LEARN_THE_CODE.md) for learning exercises and [CSV reliability experiments](docs/CSV_RELIABILITY.md) for before/after test and performance measurements. Reproduce the 1,000 / 5,000 / 20,000-row change-application benchmark (Node 24+) with `node scripts/benchmark-accepted-changes.mjs`; the experiment report includes the exact main-branch comparison.
 
 ## Limitations
 

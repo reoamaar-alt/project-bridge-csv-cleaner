@@ -54,7 +54,7 @@ describe("column type detection uses ambiguity-aware date checking, not Date.par
 
 describe("other column types are unaffected by the date-detection change", () => {
   it("still detects a numeric column, including currency-formatted values", () => {
-    const csv = ["Maintenance Cost", "$1,200", "850", "1,500"].join("\n");
+    const csv = ["Maintenance Cost", '"$1,200"', "850", '"1,500"'].join("\n");
     expect(columnType(csv, "Maintenance Cost")).toBe("numeric");
   });
 

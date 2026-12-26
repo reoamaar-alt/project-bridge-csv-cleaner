@@ -62,3 +62,31 @@ npm run build
 The new round-trip fixture generates 300 datasets with a fixed seed across 1, 2 and 5 columns, eight rows per dataset, including escapes, Unicode, embedded line endings, significant whitespace, empty cells and formula-looking strings. It asserts exact row and header values (not byte-identical CSV source). The existing ragged-row tests now require rejection rather than data loss.
 
 The normal environment could not start for this follow-up. A limited V8 runtime check executed the fetched parser, tokenizer, export and supporting functions with only TypeScript annotations/imports stripped, and the four new tests plus five tests from the updated edge-case suite using direct assertions. At the previous head, 3/9 passed; with the patch, 9/9 passed, including all 300 round-trip scenarios. This is not a Vitest, TypeScript, lint or build result. Repeat full-checkout verification before release. Prior performance measurements above remain scoped to change application and were not rerun in this follow-up.
+
+## Full verification and scaling (December 25, 2026)
+
+The full executor was restored and the previous patch (`aabd7b6`) produced 127/128 passing tests. The remaining test used unquoted thousands separators in a one-column CSV; the parser correctly rejected those surplus fields. The fixture now quotes the currency and grouped numeral rather than relying on accidental truncation. Two additional tests verify the exact bundled 30-record sample round-trips and the malformed-row fixture is rejected.
+
+- Node 24.24.0, Vitest 4.1.12: `npm test` 130/130 passed (10 files).
+- `npm run lint`, `npm run build` and `npx tsc --noEmit` after build all exit 0.
+- No browser interaction, production deployment or real customer data was involved.
+
+### Scaling experiment
+
+The benchmark script now accepts an optional path to a baseline module. Reproduce against unchanged main at `d9dee1a1192275919984a82ed897b937d2350448`:
+
+```sh
+git show d9dee1a1192275919984a82ed897b937d2350448:lib/csv/changes.ts > /tmp/bridge-baseline-changes.ts
+node scripts/benchmark-accepted-changes.mjs /tmp/bridge-baseline-changes.ts
+node scripts/benchmark-accepted-changes.mjs
+```
+
+Each workload has two columns and one accepted cell edit per row. Two warm-up runs are discarded; the median of five timed runs is reported, with all five raw times printed. Every run asserts exact output rows and unchanged inputs outside the timer. The baseline source was fetched from the exact main commit and its Git blob hash verified; the indexed function is unchanged from the prior PR. On the same Linux executor, Node 24.24.0, sequential runs:
+
+| Rows / edits | Main median (ms) | Indexed median (ms) | Speedup |
+|---:|---:|---:|---:|
+| 1,000 | 7.28 | 0.21 | 35.3× |
+| 5,000 | 37.22 | 0.70 | 52.9× |
+| 20,000 | 604.18 | 10.80 | 55.9× |
+
+These are one observed set of timings, not guaranteed latency. Short measurements have higher relative noise; GC, JIT, hardware and workload alter timings. For fixed-width rows, indexing avoids a repeated row-by-edit scan; copying and filtering rows still costs time and the index consumes extra memory. The experiment measures accepted-change application only, not parsing, issue detection, UI or end-to-end performance. The raw sample data are generated in the script and require no external files.
