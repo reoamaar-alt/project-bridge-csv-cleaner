@@ -65,23 +65,22 @@ export function parseCsv(text: string): ParsedCsv {
   }
 
   let malformedRowCount = 0;
-  const rows = rawRows.map((row) => {
+  const rows = rawRows.map((row, index) => {
     if (row.length === columnCount) return row;
 
-    // A row that's the wrong width purely because it's blank — e.g. an interior
-    // blank line used as visual spacing, which the tokenizer preserves as a
-    // single-field row instead of silently dropping — isn't malformed data, just
-    // a different literal shape than a data row. Padding/truncating it to line
-    // up with the header is still correct, but counting it toward
-    // `malformedRowCount` would misleadingly tell the user their data is
-    // corrupted when it's actually just an intentional blank row.
+    // Reject surplus fields instead of guessing which data to discard. The
+    // record number includes the header and counts multiline quoted fields once.
+    if (row.length > columnCount) {
+      throw new CsvError(
+        `CSV record ${index + 2} has ${row.length} fields, but the header has ${columnCount}. Check the extra columns before importing.`
+      );
+    }
+
+    // Short rows can be padded without losing any input fields. Intentional
+    // blank spacer rows are not included in the malformed-row count.
     const isBlank = row.every((cell) => cell.trim() === "");
     if (!isBlank) malformedRowCount++;
-
-    if (row.length < columnCount) {
-      return [...row, ...Array(columnCount - row.length).fill("")];
-    }
-    return row.slice(0, columnCount);
+    return [...row, ...Array(columnCount - row.length).fill("")];
   });
 
   return { headers, rawHeaders, rows, malformedRowCount };

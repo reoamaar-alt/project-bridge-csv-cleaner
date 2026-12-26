@@ -103,7 +103,7 @@ export function generateInsights(analysis: AnalysisResult): Insight[] {
       `${pluralize(
         analysis.malformedRowCount,
         "row"
-      )} had a different number of columns than the header and were adjusted automatically.`,
+      )} had fewer fields than the header and were padded with empty cells.`,
       "notice"
     );
   }

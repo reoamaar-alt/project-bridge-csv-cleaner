@@ -5,7 +5,7 @@ export interface ParsedCsv {
   /** Header text exactly as it appeared in the file, before blank/duplicate-name repair. */
   rawHeaders: string[];
   rows: string[][];
-  /** Rows whose field count didn't match the header and had to be padded/truncated. */
+  /** Nonblank short rows padded to match the header; surplus fields are rejected during parsing. */
   malformedRowCount: number;
 }
 

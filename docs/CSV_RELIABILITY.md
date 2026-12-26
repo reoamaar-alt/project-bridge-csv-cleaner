@@ -44,3 +44,21 @@ All 64 tracked files at the follow-up commit were retrieved and checked against 
 These are local checks, not a deployed browser test.
 
 A further repeat of the 20,000-edit benchmark measured 634.67 ms baseline versus 7.33 ms after (about 86.5x), with all assertions passing. Timings vary with system load; a separate after-only run while other tests were active measured 20.50 ms. Do not present a single timing as a production guarantee.
+
+## Follow-up: record width and trailing whitespace
+
+The prior parser silently truncated surplus fields, including nonempty values, and treated a final whitespace-only single-field record as an empty line. The revised parser rejects surplus fields with a logical record number (header is record 1), preserves literal trailing whitespace and retains short-row padding. Even a surplus empty field is rejected: the intended record width is ambiguous. One genuinely empty unquoted trailing line remains a documented formatting convention.
+
+Reproduce the new cases against the previous PR head (`029bc06`) and this patch:
+
+```sh
+npm test -- lib/csv/record-preservation.test.ts lib/csv/edgeCases.test.ts
+npm test
+npx tsc --noEmit
+npm run lint
+npm run build
+```
+
+The new round-trip fixture generates 300 datasets with a fixed seed across 1, 2 and 5 columns, eight rows per dataset, including escapes, Unicode, embedded line endings, significant whitespace, empty cells and formula-looking strings. It asserts exact row and header values (not byte-identical CSV source). The existing ragged-row tests now require rejection rather than data loss.
+
+The normal environment could not start for this follow-up. A limited V8 runtime check executed the fetched parser, tokenizer, export and supporting functions with only TypeScript annotations/imports stripped, and the four new tests plus five tests from the updated edge-case suite using direct assertions. At the previous head, 3/9 passed; with the patch, 9/9 passed, including all 300 round-trip scenarios. This is not a Vitest, TypeScript, lint or build result. Repeat full-checkout verification before release. Prior performance measurements above remain scoped to change application and were not rerun in this follow-up.

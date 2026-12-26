@@ -46,7 +46,7 @@ npm run dev      # http://localhost:3000
 
 ## Verified results
 
-Latest local validation on 2026-12-25 (Linux, Node 24.24.0, locked dependencies):
+Full-checkout validation on 2026-12-25 at PR commit `029bc06` (Linux, Node 24.24.0, locked dependencies):
 
 | Check | Result |
 | --- | --- |
@@ -55,7 +55,7 @@ Latest local validation on 2026-12-25 (Linux, Node 24.24.0, locked dependencies)
 | `npx tsc --noEmit` (after a build, which generates types) | No errors |
 | `npm run build` | Succeeded |
 
-The tests cover parsing, analysis, issue detection, normalization, round-trip preservation and accepted changes. There are no automated UI tests.
+The tests cover parsing, analysis, issue detection, normalization, round-trip preservation and accepted changes. There are no automated UI tests. The subsequent record-preservation patch has targeted runtime verification; the full suite, typecheck and production build must be repeated for that patch.
 
 See the [code walkthrough](docs/LEARN_THE_CODE.md) for learning exercises and [CSV reliability experiments](docs/CSV_RELIABILITY.md) for before/after test and performance measurements. Reproduce the change-application benchmark (Node 24+) with `node scripts/benchmark-accepted-changes.mjs`.
 
@@ -64,7 +64,7 @@ See the [code walkthrough](docs/LEARN_THE_CODE.md) for learning exercises and [C
 - Comma-separated files with a header row only. No Excel files or other delimiters.
 - Only the first 50,000 rows are analyzed.
 - Dates are recognized in a limited set of numeric formats; numeric normalization refuses lossy conversions and assumes US-style grouping (`1,200.50`).
-- Rows with the wrong number of columns are padded or cut to match the header, so extra values are dropped. The app reports how many rows were affected.
+- Short rows are padded with empty fields (nonblank short rows are counted); rows with surplus fields are rejected with a record number instead of silently discarding data. One unquoted empty trailing line is treated as a formatting artifact.
 - Exported cells are not protected against spreadsheet formula injection (values beginning with `=`, `+`, `-`, or `@`). Take care when opening a cleaned file from an untrusted source in Excel.
 - This is a prototype. It has not been used in production.
 

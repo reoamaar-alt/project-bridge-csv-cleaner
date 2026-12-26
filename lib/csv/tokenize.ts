@@ -21,7 +21,7 @@ export function tokenizeCsv(text: string): string[][] {
   };
   const finishRow = () => {
     finishField();
-    lastBareBlank = !rowQuoted && row.length === 1 && row[0].trim() === "";
+    lastBareBlank = !rowQuoted && row.length === 1 && row[0] === "";
     rows.push(row);
     row = [];
     rowQuoted = false;
@@ -68,7 +68,7 @@ export function tokenizeCsv(text: string): string[][] {
   if (field.length > 0 || row.length > 0 || closedQuote) finishRow();
 
   // Remove one unquoted trailing blank line (a formatting artifact), but keep
-  // interior blanks and intentional quoted empty records, even at EOF.
+  // interior blanks, whitespace-only values and intentional quoted empty records.
   if (lastBareBlank) rows.pop();
   return rows;
 }
