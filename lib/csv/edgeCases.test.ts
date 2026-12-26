@@ -10,7 +10,7 @@ import { isMissingValue } from "./constants";
  * None of these should ever crash the parser — a real user's messy export is exactly
  * where an untested CSV tool falls over.
  */
-describe("parseCsv handles ragged rows without crashing (Test 4)", () => {
+describe("parseCsv handles ragged rows without silently losing data (Test 4)", () => {
   it("pads a short row with empty strings and counts it as malformed", () => {
     const csv = ["Equipment ID,Equipment Type,Notes", "EQ001,Press,Fine", "EQ002,Lathe"].join("\n");
     const parsed = parseCsv(csv);
@@ -20,31 +20,23 @@ describe("parseCsv handles ragged rows without crashing (Test 4)", () => {
     expect(parsed.malformedRowCount).toBe(1);
   });
 
-  it("truncates a long row to the header's column count and counts it as malformed", () => {
+  it("rejects a long row rather than truncating its surplus data", () => {
     const csv = [
       "Equipment ID,Equipment Type,Notes",
       "EQ001,Press,Fine",
       "EQ002,CNC Machine,Fine,Extra Column Here",
     ].join("\n");
-    const parsed = parseCsv(csv);
-
-    expect(parsed.rows[1]).toEqual(["EQ002", "CNC Machine", "Fine"]);
-    expect(parsed.malformedRowCount).toBe(1);
+    expect(() => parseCsv(csv)).toThrow(/record 3 has 4 fields, but the header has 3/i);
   });
 
-  it("counts both a short row and a long row as malformed in the same file", () => {
+  it("rejects a long row even after a short row and a quoted comma", () => {
     const csv = [
       "Equipment ID,Equipment Type,Notes",
       "EQ001,Press,\"Handles paper, cardboard, and thin metal\"",
       "EQ002,Lathe",
       "EQ003,CNC Machine,Fine,Extra Column Here",
     ].join("\n");
-    const parsed = parseCsv(csv);
-
-    expect(parsed.rows).toHaveLength(3);
-    expect(parsed.malformedRowCount).toBe(2);
-    // The quoted field's embedded comma must not have been mistaken for a column break.
-    expect(parsed.rows[0]).toEqual(["EQ001", "Press", "Handles paper, cardboard, and thin metal"]);
+    expect(() => parseCsv(csv)).toThrow(/record 4 has 4 fields, but the header has 3/i);
   });
 });
 

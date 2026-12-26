@@ -17,11 +17,19 @@ export function applyAcceptedChanges(original: ParsedCsv, changes: ProposedChang
   const rowsToRemove = new Set(
     changes.filter((c) => c.columnIndex === -1).map((c) => c.rowIndex)
   );
-  const cellEdits = changes.filter((c) => c.columnIndex >= 0);
+  // Index once instead of scanning every accepted change for every row.
+  // Keep insertion order so repeated edits to a cell retain last-write-wins.
+  const editsByRow = new Map<number, ProposedChange[]>();
+  for (const change of changes) {
+    if (change.columnIndex < 0) continue;
+    const edits = editsByRow.get(change.rowIndex);
+    if (edits) edits.push(change);
+    else editsByRow.set(change.rowIndex, [change]);
+  }
 
   const editedRows = original.rows.map((row, rowIndex) => {
-    const editsForRow = cellEdits.filter((c) => c.rowIndex === rowIndex);
-    if (editsForRow.length === 0) return row;
+    const editsForRow = editsByRow.get(rowIndex);
+    if (!editsForRow) return row;
 
     const nextRow = [...row];
     for (const edit of editsForRow) {
@@ -39,3 +47,4 @@ export function applyAcceptedChanges(original: ParsedCsv, changes: ProposedChang
     malformedRowCount: original.malformedRowCount,
   };
 }
+

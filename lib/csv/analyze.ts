@@ -143,7 +143,7 @@ export function analyzeCsv(fileName: string, parsed: ParsedCsv): AnalysisResult 
     // structure. Uses the same definition of "empty" as the empty-row issue in
     // issues.ts, so the two stay consistent.
     if (row.every(isMissingValue)) continue;
-    const key = row.map((c) => c.trim().toLowerCase()).join("");
+    const key = JSON.stringify(row);
     if (seenRows.has(key)) duplicateRowCount++;
     else seenRows.add(key);
   }
@@ -165,3 +165,4 @@ export function analyzeCsv(fileName: string, parsed: ParsedCsv): AnalysisResult 
     malformedRowCount,
   };
 }
+
