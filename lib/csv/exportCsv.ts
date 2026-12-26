@@ -8,7 +8,7 @@ function escapeField(field: string): string {
 }
 
 export function toCsvText(dataset: ParsedCsv): string {
-  const lines = [dataset.headers, ...dataset.rows].map((row) => row.map(escapeField).join(","));
+  const lines = [dataset.headers, ...dataset.rows].map((row) => row.length === 1 && row[0] === "" ? '""' : row.map(escapeField).join(","));
   return lines.join("\r\n");
 }
 
@@ -31,3 +31,4 @@ export function downloadCleanedCsv(originalFileName: string, dataset: ParsedCsv)
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
+

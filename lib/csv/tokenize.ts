@@ -1,20 +1,38 @@
+import { CsvError } from "./errors";
+
 /**
- * Minimal RFC4180-style CSV tokenizer: handles quoted fields, commas/newlines
- * inside quotes, escaped quotes (""), and both \n and \r\n line endings.
- * Written by hand instead of pulling in a dependency for something this small.
+ * RFC4180-style tokenizer: handles quoted fields, commas/newlines inside
+ * quotes, escaped quotes, and LF/CRLF/CR line endings. Rejects invalid quoting
+ * rather than silently losing field boundaries or characters.
  */
 export function tokenizeCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";
   let inQuotes = false;
+  let closedQuote = false;
+  let rowQuoted = false;
+  let lastBareBlank = false;
 
-  const len = text.length;
-  let i = 0;
+  const finishField = () => {
+    row.push(field);
+    field = "";
+    closedQuote = false;
+  };
+  const finishRow = () => {
+    finishField();
+    lastBareBlank = !rowQuoted && row.length === 1 && row[0].trim() === "";
+    rows.push(row);
+    row = [];
+    rowQuoted = false;
+  };
+  const invalidQuote = () =>
+    new CsvError(`Invalid CSV quote in record ${rows.length + 1}. Check the file's quotation marks and try again.`);
 
-  while (i < len) {
+  // Skip an optional UTF-8 BOM before the first field.
+  let i = text.charCodeAt(0) === 0xfeff ? 1 : 0;
+  while (i < text.length) {
     const char = text[i];
-
     if (inQuotes) {
       if (char === '"') {
         if (text[i + 1] === '"') {
@@ -23,62 +41,34 @@ export function tokenizeCsv(text: string): string[][] {
           continue;
         }
         inQuotes = false;
-        i++;
-        continue;
+        closedQuote = true;
+      } else {
+        field += char;
       }
-      field += char;
       i++;
       continue;
     }
-
-    if (char === '"') {
-      inQuotes = true;
-      i++;
-      continue;
-    }
-
     if (char === ",") {
-      row.push(field);
-      field = "";
-      i++;
-      continue;
+      finishField();
+    } else if (char === "\r" || char === "\n") {
+      finishRow();
+      if (char === "\r" && text[i + 1] === "\n") i++;
+    } else if (char === '"') {
+      if (field.length > 0 || closedQuote) throw invalidQuote();
+      inQuotes = true;
+      rowQuoted = true;
+    } else {
+      if (closedQuote) throw invalidQuote();
+      field += char;
     }
-
-    if (char === "\r") {
-      i++;
-      continue;
-    }
-
-    if (char === "\n") {
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = "";
-      i++;
-      continue;
-    }
-
-    field += char;
     i++;
   }
 
-  if (field.length > 0 || row.length > 0) {
-    row.push(field);
-    rows.push(row);
-  }
+  if (inQuotes) throw invalidQuote();
+  if (field.length > 0 || row.length > 0 || closedQuote) finishRow();
 
-  // Drop a single stray trailing blank line (e.g. an extra newline at EOF) — but
-  // preserve genuinely blank INTERIOR rows. A blank line in the middle of a real
-  // file is frequently intentional visual spacing between sections of a report
-  // (see the "empty row" bug report), and silently discarding it here destroys
-  // that structure before analysis, issue detection, or the user ever gets a
-  // chance to see it — there's no "Safe Fix" checkbox to uncheck for something
-  // that never survives parsing in the first place. A trailing blank line, by
-  // contrast, has no content on either side to space apart, so it's safe to
-  // treat as a file-format artifact rather than a deliberate row.
-  const isBlankLine = (r: string[]) => r.length === 1 && r[0].trim() === "";
-  if (rows.length > 0 && isBlankLine(rows[rows.length - 1])) {
-    rows.pop();
-  }
+  // Remove one unquoted trailing blank line (a formatting artifact), but keep
+  // interior blanks and intentional quoted empty records, even at EOF.
+  if (lastBareBlank) rows.pop();
   return rows;
 }

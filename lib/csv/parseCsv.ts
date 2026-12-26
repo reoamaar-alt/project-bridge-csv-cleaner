@@ -26,15 +26,25 @@ export function validateFile(file: File): void {
 
 /** Turns raw header text into unique, non-empty column names. */
 function normalizeHeaders(rawHeaders: string[]): string[] {
-  const seen = new Map<string, number>();
+  const reserved = new Set(rawHeaders.map((raw) => raw.trim()).filter(Boolean));
+  const used = new Set<string>();
+  const nextSuffix = new Map<string, number>();
 
   return rawHeaders.map((raw, index) => {
     const trimmed = raw.trim();
     const base = trimmed === "" ? `Column ${index + 1}` : trimmed;
-
-    const count = seen.get(base) ?? 0;
-    seen.set(base, count + 1);
-    return count === 0 ? base : `${base} (${count + 1})`;
+    // Keep actual names intact, even when an earlier generated suffix or blank
+    // column would otherwise collide with them.
+    let name = base;
+    if (used.has(name) || (!trimmed && reserved.has(name))) {
+      let suffix = nextSuffix.get(base) ?? 2;
+      do {
+        name = `${base} (${suffix++})`;
+      } while (used.has(name) || reserved.has(name));
+      nextSuffix.set(base, suffix);
+    }
+    used.add(name);
+    return name;
   });
 }
 
@@ -76,3 +86,4 @@ export function parseCsv(text: string): ParsedCsv {
 
   return { headers, rawHeaders, rows, malformedRowCount };
 }
+
