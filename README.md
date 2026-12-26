@@ -20,7 +20,7 @@ each proposed fix, and download a cleaned copy. Files are processed in the brows
 | Exact duplicate rows, extra whitespace, currency symbols, unambiguous non-ISO dates | Safe fix, preselected |
 | Ambiguous dates such as `03/04/2026` | Flagged, never guessed |
 | Repeated IDs with different data | Flagged, never merged |
-| Numbers stored as text, inconsistent capitalization | Review required |
+| Numbers stored as text, percentages, inconsistent capitalization | Review required |
 | Empty cells | Reported, never filled in |
 
 It also shows a 0–100 quality score. This is a heuristic defined for this project
@@ -46,22 +46,24 @@ npm run dev      # http://localhost:3000
 
 ## Verified results
 
-Run on this copy of the code on 2026-12-22 (Windows 11, Node 24):
+Latest local validation on 2026-12-25 (Linux, Node 24.24.0, locked dependencies):
 
 | Check | Result |
 | --- | --- |
-| `npm test` | 105 of 105 tests passed (7 files) |
+| `npm test` | 124 of 124 tests passed (9 files) |
 | `npm run lint` | No errors |
 | `npx tsc --noEmit` (after a build, which generates types) | No errors |
 | `npm run build` | Succeeded |
 
-The tests cover parsing, analysis, issue detection, and normalization. There are no automated UI tests.
+The tests cover parsing, analysis, issue detection, normalization, round-trip preservation and accepted changes. There are no automated UI tests.
+
+See the [code walkthrough](docs/LEARN_THE_CODE.md) for learning exercises and [CSV reliability experiments](docs/CSV_RELIABILITY.md) for before/after test and performance measurements. Reproduce the change-application benchmark (Node 24+) with `node scripts/benchmark-accepted-changes.mjs`.
 
 ## Limitations
 
 - Comma-separated files with a header row only. No Excel files or other delimiters.
 - Only the first 50,000 rows are analyzed.
-- Dates are recognized in a limited set of numeric formats, and numbers assume US-style grouping (`1,200.50`).
+- Dates are recognized in a limited set of numeric formats; numeric normalization refuses lossy conversions and assumes US-style grouping (`1,200.50`).
 - Rows with the wrong number of columns are padded or cut to match the header, so extra values are dropped. The app reports how many rows were affected.
 - Exported cells are not protected against spreadsheet formula injection (values beginning with `=`, `+`, `-`, or `@`). Take care when opening a cleaned file from an untrusted source in Excel.
 - This is a prototype. It has not been used in production.

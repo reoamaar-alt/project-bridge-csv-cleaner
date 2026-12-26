@@ -32,3 +32,15 @@ Added 11 adversarial checks; all failed against the preceding PR commit and all 
 - Percentages are offered only as review-required numeric edits because changing units or scales may require interpretation.
 
 The new tests are synthetic regression fixtures. They demonstrate prevention of specific unsafe automated changes, not universal data-cleaning accuracy.
+
+## Full-checkout verification
+
+All 64 tracked files at the follow-up commit were retrieved and checked against GitHub blob hashes. Installed exact locked dependencies using `npm ci`. On Linux, Node 24.24.0, Vitest 4.1.12:
+
+- `npm test`: 124/124 passed (9 files).
+- `npm run build`: success (Next.js 16.4.6 production build).
+- `npx tsc --noEmit` after build and `npm run lint`: exit 0.
+
+These are local checks, not a deployed browser test.
+
+A further repeat of the 20,000-edit benchmark measured 634.67 ms baseline versus 7.33 ms after (about 86.5x), with all assertions passing. Timings vary with system load; a separate after-only run while other tests were active measured 20.50 ms. Do not present a single timing as a production guarantee.
